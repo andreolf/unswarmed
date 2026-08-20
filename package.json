@@ -1,0 +1,19 @@
+{
+  "name": "unswarmed",
+  "version": "0.1.0",
+  "description": "Find open-source issues nobody is already fighting over — no competing PR, no assignee.",
+  "type": "module",
+  "bin": {
+    "unswarmed": "bin/unswarmed.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/run.mjs"
+  },
+  "keywords": ["github", "open-source", "contributing", "good-first-issue", "oss", "maintainers", "ai"],
+  "license": "MIT",
+  "author": "andreolf",
+  "files": ["bin", "src", "README.md", "LICENSE"]
+}
