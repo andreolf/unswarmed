@@ -28,3 +28,40 @@ export function toJson(repo, results, total) {
 function escape(s) {
   return String(s || '').replace(/\|/g, '\\|').slice(0, 100);
 }
+
+// --- index / Swarm Index report ---
+// rows: [{ repo, metrics }] (metrics from computeIndex), or {error}.
+export function indexToText(rows, label) {
+  const ok = rows.filter((r) => r.metrics);
+  const lines = [];
+  lines.push('# The OSS Contribution Swarm Index');
+  lines.push('');
+  lines.push(`Label: \`${label}\`. Higher Swarm Index = more contested (competing PRs per open issue).`);
+  lines.push('');
+  lines.push('| repo | Swarm Index | candidates | swarmed % | avg PRs/contested | max PRs on 1 issue | unswarmed |');
+  lines.push('|---|---:|---:|---:|---:|---:|---:|');
+  for (const r of [...ok].sort((a, b) => b.metrics.swarmIndex - a.metrics.swarmIndex)) {
+    const m = r.metrics;
+    lines.push(`| \`${r.repo}\` | **${m.swarmIndex}** | ${m.candidates} | ${m.swarmedPct}% | ${m.avgPRsPerSwarmed} | ${m.maxPRsOnOneIssue} | ${m.unswarmed} |`);
+  }
+  const skipped = rows.filter((r) => !r.metrics);
+  if (skipped.length) {
+    lines.push('');
+    for (const r of skipped) lines.push(`- skipped \`${r.repo}\`: ${r.error}`);
+  }
+  if (ok.length) {
+    const agg = ok.reduce(
+      (s, r) => ({ cand: s.cand + r.metrics.candidates, sw: s.sw + r.metrics.swarmed }),
+      { cand: 0, sw: 0 },
+    );
+    lines.push('');
+    lines.push(`**Across ${ok.length} repo(s): ${agg.cand} candidate issues, ${agg.cand ? Math.round((agg.sw / agg.cand) * 100) : 0}% already have a competing PR.**`);
+  }
+  lines.push('');
+  lines.push('> Heuristic: "swarmed" = an open PR references the issue via title / closing-keyword body / branch. Aggregate measurement, not a claim about any specific PR.');
+  return lines.join('\n');
+}
+
+export function indexToJson(rows, label) {
+  return JSON.stringify({ label, repos: rows }, null, 2);
+}
