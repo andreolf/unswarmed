@@ -61,3 +61,46 @@ export function daysSince(iso, nowMs) {
   const now = typeof nowMs === 'number' ? nowMs : Date.now();
   return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000));
 }
+
+// Map issue number -> how many distinct open PRs reference it (title / closing body ref / branch).
+export function referencedIssueCounts(openPRs) {
+  const counts = new Map();
+  for (const pr of openPRs) {
+    const refs = new Set([
+      ...extractRefs(pr.title),
+      ...extractClosingRefs(pr.body),
+      ...extractBranchRefs(pr.headRef),
+    ]);
+    for (const n of refs) counts.set(n, (counts.get(n) || 0) + 1);
+  }
+  return counts;
+}
+
+// The Swarm Index for one repo: how contested its candidate issues are.
+export function computeIndex(issues, prCounts) {
+  const candidates = issues.filter((i) => !i.isPullRequest);
+  const n = candidates.length;
+  let swarmed = 0;
+  let prTotal = 0;
+  let maxPRs = 0;
+  for (const i of candidates) {
+    const c = prCounts.get(i.number) || 0;
+    if (c > 0) {
+      swarmed += 1;
+      prTotal += c;
+      if (c > maxPRs) maxPRs = c;
+    }
+  }
+  const pct = (x) => (n ? Math.round((x / n) * 100) : 0);
+  return {
+    candidates: n,
+    swarmed,
+    unswarmed: n - swarmed,
+    swarmedPct: pct(swarmed),
+    avgPRsPerSwarmed: swarmed ? +(prTotal / swarmed).toFixed(2) : 0,
+    maxPRsOnOneIssue: maxPRs,
+    // Swarm Index 0-100: share of candidates already contested, weighted up when
+    // contested issues attract multiple competing PRs.
+    swarmIndex: n ? Math.min(100, Math.round(pct(swarmed) * (swarmed ? Math.min(2, prTotal / swarmed) : 1))) : 0,
+  };
+}

@@ -5,9 +5,12 @@ bugs in popular repos get 3–7 competing PRs within days. `unswarmed` lists the
 that have **no competing open PR and no assignee** — the ones actually worth your time.
 
 ```bash
+# find issues nobody is already fighting over
 npx unswarmed issues huggingface/lerobot
 npx unswarmed issues godotengine/godot --label "good first issue" --max 100
-npx unswarmed issues run-llama/llama_index --json
+
+# measure how contested a set of repos is (the Swarm Index)
+npx unswarmed index huggingface/lerobot newton-physics/newton --out swarm.md
 ```
 
 Requires Node 18+. Zero dependencies. Uses your GitHub token (`GITHUB_TOKEN`, `GH_TOKEN`, or
@@ -22,8 +25,15 @@ An issue is **swarmed** if any open PR is already circling it — detected by:
 Everything else (open, unassigned, no such PR) is **unswarmed** — a real opportunity.
 
 ```
-usage: unswarmed issues <owner/repo> [--label "good first issue"] [--max 200] [--include-assigned] [--json]
+usage:
+  unswarmed issues <owner/repo> [--label "good first issue"] [--max 200] [--include-assigned] [--json]
+  unswarmed index  <owner/repo> [<owner/repo> ...] [--label ...] [--max 200] [--json] [--out FILE]
 ```
+
+## The Swarm Index (`index`)
+Runs across one or many repos and reports how contested their open issues are — candidates, % already
+swarmed by a competing PR, average PRs per contested issue, and a 0–100 **Swarm Index**. This is the
+data artifact: *"X% of good-first-issues across the top AI repos already have a competing PR."*
 
 ## Why
 Across a week of hunting contributions, every clean bug in big repos (llama_index, ...) already had
@@ -37,10 +47,9 @@ number eight — and, run across many repos, it measures the phenomenon (see the
 - `--label` is exact-match on the repo's label text.
 
 ## Roadmap
-- `unswarmed index <repo...>` — the **Swarm Index**: time-to-first-PR, competing-PR rate, PRs-per-issue
-  across repos → a data report on the AI-PR flood.
+- Add **time-to-first-PR** to the index (needs PR/issue timestamps).
 - GraphQL `closingIssuesReferences` for tighter issue↔PR linking.
-- Batch mode + a top-100 leaderboard.
+- A curated top-100 AI/ML repo list → the launch report.
 
 ## License
 MIT
